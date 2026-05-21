@@ -2,7 +2,7 @@ import type { Language } from "./settings";
 
 export const copy = {
   en: {
-    displayTitle: "Family calendar",
+    displayTitle: "Hello family!",
     appName: "Samsung Frame Calendar",
     settings: "Settings",
     display: "Display",
@@ -26,7 +26,7 @@ export const copy = {
     saving: "Saving..."
   },
   it: {
-    displayTitle: "Calendario famiglia",
+    displayTitle: "Ciao famiglia!",
     appName: "Samsung Frame Calendar",
     settings: "Impostazioni",
     display: "Display",
@@ -50,7 +50,7 @@ export const copy = {
     saving: "Salvataggio..."
   },
   pt: {
-    displayTitle: "Calendário da família",
+    displayTitle: "Olá família!",
     appName: "Samsung Frame Calendar",
     settings: "Definições",
     display: "Ecrã",
