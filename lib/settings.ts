@@ -5,11 +5,13 @@ export type DisplaySettings = {
   locale: "en" | "it" | "pt";
   weekStartsOn: 0 | 1;
   maxEventsPerDay: number;
+  multiDayEventStyle: "inline" | "spanning";
 };
 
 export const displaySettings: DisplaySettings = {
-  theme: "light",
+  theme: "dark",
   locale: "en",
   weekStartsOn: 1,
-  maxEventsPerDay: 3
+  maxEventsPerDay: 2,
+  multiDayEventStyle: "inline"
 };

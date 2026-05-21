@@ -67,3 +67,69 @@ select {
   min-width: 0;
   min-height: 0;
 }
+
+.multi-day-band {
+  position: absolute;
+  z-index: 2;
+  display: flex;
+  height: 17px;
+  align-items: center;
+  overflow: hidden;
+  border-top: 1px solid rgb(var(--ink-muted) / 0.58);
+  background: rgb(var(--paper) / 0.82);
+  color: rgb(var(--ink-muted));
+  font-size: 12px;
+  font-weight: 500;
+  line-height: 1;
+  padding: 0 12px;
+  white-space: nowrap;
+}
+
+.multi-day-band-before {
+  padding-left: 5px;
+}
+
+.multi-day-band-before::before {
+  content: "";
+  width: 12px;
+  height: 1px;
+  margin-right: 5px;
+  background: rgb(var(--ink-muted) / 0.58);
+}
+
+.multi-day-band-after::after {
+  content: "";
+  flex: 1;
+  min-width: 12px;
+  height: 1px;
+  margin-left: 8px;
+  background: rgb(var(--ink-muted) / 0.58);
+}
+
+.event-roll-window {
+  mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 24%, black 76%, transparent 100%);
+}
+
+.event-roll-track {
+  animation-name: event-roll-up;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+  will-change: transform;
+}
+
+@keyframes event-roll-up {
+  from {
+    transform: translateY(0);
+  }
+
+  to {
+    transform: translateY(-50%);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .event-roll-track {
+    animation: none;
+  }
+}

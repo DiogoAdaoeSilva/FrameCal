@@ -64,7 +64,8 @@ export function getDisplayDateLabel(date: Date, locale: DisplaySettings["locale"
 export function getDisplayTimeLabel(date: Date, locale: DisplaySettings["locale"]) {
   return new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
-    minute: "2-digit"
+    minute: "2-digit",
+    hour12: false
   }).format(date);
 }
 
@@ -75,13 +76,30 @@ export function getEventTimeLabel(event: CalendarEvent, locale: DisplaySettings[
 
   return new Intl.DateTimeFormat(locale, {
     hour: "2-digit",
-    minute: "2-digit"
+    minute: "2-digit",
+    hour12: false
   }).format(new Date(event.start));
+}
+
+export function isMultiDayEvent(event: CalendarEvent) {
+  if (event.allDay) {
+    return getEventStartIso(event) < getEventEndExclusiveIso(event);
+  }
+
+  return toIsoDate(new Date(event.start)) !== toIsoDate(new Date(event.end));
+}
+
+export function getEventStartIso(event: CalendarEvent) {
+  return event.start.slice(0, 10);
+}
+
+export function getEventEndExclusiveIso(event: CalendarEvent) {
+  return eventEndDate(event);
 }
 
 function eventsForDay(isoDate: string, events: CalendarEvent[]) {
   return events
-    .filter((event) => isoDate >= eventStartDate(event) && isoDate < eventEndDate(event))
+    .filter((event) => isoDate >= getEventStartIso(event) && isoDate < eventEndDate(event))
     .sort((a, b) => {
       if (a.allDay !== b.allDay) {
         return a.allDay ? -1 : 1;
@@ -89,10 +107,6 @@ function eventsForDay(isoDate: string, events: CalendarEvent[]) {
 
       return new Date(a.start).getTime() - new Date(b.start).getTime();
     });
-}
-
-function eventStartDate(event: CalendarEvent) {
-  return event.start.slice(0, 10);
 }
 
 function eventEndDate(event: CalendarEvent) {
