@@ -1,10 +1,11 @@
-import { MonthCalendar } from "@/components/MonthCalendar";
+import { DisplayController } from "@/components/DisplayController";
 import { mockEvents } from "@/lib/events";
-import { displaySettings } from "@/lib/settings";
+import { getSettings } from "@/lib/settings-store";
 
-export default function DisplayPage() {
-  const now = new Date();
-  const monthDate = new Date(2026, 4, 1);
+export const dynamic = "force-dynamic";
 
-  return <MonthCalendar events={mockEvents} monthDate={monthDate} now={now} settings={displaySettings} />;
+export default async function DisplayPage() {
+  const settings = await getSettings();
+
+  return <DisplayController events={mockEvents} initialSettings={settings} />;
 }

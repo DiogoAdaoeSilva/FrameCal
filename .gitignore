@@ -12,6 +12,11 @@ dist/
 # local env files
 .env
 .env*.local
+data/settings.json
+
+# generated previews
+admin-preview*.png
+dark-mode-preview*.png
 
 # logs
 npm-debug.log*
