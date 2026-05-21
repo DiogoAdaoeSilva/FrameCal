@@ -1,4 +1,5 @@
 import ICAL from "ical.js";
+import { rrulestr } from "rrule";
 import { saveEventsCache, type CalendarSyncStatus, type EventsCache } from "./events-cache";
 import type { CalendarEvent } from "./events";
 import { getSettings } from "./settings-store";
@@ -109,21 +110,7 @@ function expandEvent(event: IcalEvent, calendar: CalendarSource, rangeStart: Ica
       : [];
   }
 
-  const occurrences: CalendarEvent[] = [];
-  const iterator = event.iterator(rangeStart);
-  let occurrence = iterator.next();
-
-  while (occurrence && occurrence.compare(rangeEnd) < 0 && occurrences.length < maxOccurrencesPerCalendar) {
-    const details = event.getOccurrenceDetails(occurrence);
-
-    if (eventOverlapsRange(details.startDate, details.endDate, rangeStart, rangeEnd)) {
-      occurrences.push(normalizeEvent(details.item, details.startDate, details.endDate, calendar, occurrence));
-    }
-
-    occurrence = iterator.next();
-  }
-
-  return occurrences;
+  return expandRecurringEvent(event, calendar, rangeStart, rangeEnd);
 }
 
 function normalizeEvent(
@@ -156,10 +143,130 @@ function eventOverlapsRange(startDate: IcalTime, endDate: IcalTime, rangeStart: 
 
 function timeToEventDate(time: IcalTime) {
   if (time.isDate) {
-    return toIsoDate(time.toJSDate());
+    return icalDateToIsoDate(time);
   }
 
   return time.toJSDate().toISOString();
+}
+
+function expandRecurringEvent(
+  event: IcalEvent,
+  calendar: CalendarSource,
+  rangeStart: IcalTime,
+  rangeEnd: IcalTime
+): CalendarEvent[] {
+  const ruleText = getRecurringRuleText(event);
+
+  if (!ruleText) {
+    return [];
+  }
+
+  const durationMs = Math.max(event.endDate.toJSDate().getTime() - event.startDate.toJSDate().getTime(), 0);
+  const searchStart = new Date(rangeStart.toJSDate().getTime() - durationMs);
+  const searchEnd = rangeEnd.toJSDate();
+  const occurrences = rrulestr(ruleText)
+    .between(searchStart, searchEnd, false)
+    .slice(0, maxOccurrencesPerCalendar);
+
+  return occurrences
+    .map((occurrenceStart) => normalizeRecurringEvent(event, occurrenceStart, durationMs, calendar))
+    .filter((occurrence) => dateStringsOverlapRange(occurrence.start, occurrence.end, rangeStart, rangeEnd));
+}
+
+function getRecurringRuleText(event: IcalEvent) {
+  const rrule = event.component.getFirstPropertyValue("rrule");
+
+  if (!rrule) {
+    return null;
+  }
+
+  const lines = [`DTSTART:${timeToRRuleDate(event.startDate)}`, `RRULE:${rrule.toString()}`];
+
+  event.component.getAllProperties("rdate").forEach((property) => {
+    property.getValues().forEach((value) => {
+      if (isIcalTime(value)) {
+        lines.push(`RDATE:${timeToRRuleDate(value)}`);
+      }
+    });
+  });
+
+  event.component.getAllProperties("exdate").forEach((property) => {
+    property.getValues().forEach((value) => {
+      if (isIcalTime(value)) {
+        lines.push(`EXDATE:${timeToRRuleDate(value)}`);
+      }
+    });
+  });
+
+  return lines.join("\n");
+}
+
+function normalizeRecurringEvent(
+  event: IcalEvent,
+  occurrenceStart: Date,
+  durationMs: number,
+  calendar: CalendarSource
+): CalendarEvent {
+  const occurrenceEnd = new Date(occurrenceStart.getTime() + durationMs);
+  const allDay = event.startDate.isDate;
+  const uid = event.uid || `${calendar.id}-${dateToRRuleDate(occurrenceStart, allDay)}`;
+  const title = event.summary || "Untitled event";
+
+  return {
+    id: `${calendar.id}:${uid}:${dateToRRuleDate(occurrenceStart, allDay)}`,
+    calendarId: calendar.id,
+    calendarName: calendar.name,
+    title,
+    start: allDay ? toUtcIsoDate(occurrenceStart) : occurrenceStart.toISOString(),
+    end: allDay ? toUtcIsoDate(occurrenceEnd) : occurrenceEnd.toISOString(),
+    allDay,
+    location: event.location || undefined,
+    description: event.description || undefined,
+    color: event.color || undefined
+  };
+}
+
+function dateStringsOverlapRange(start: string, end: string, rangeStart: IcalTime, rangeEnd: IcalTime) {
+  const startDate = ICAL.Time.fromJSDate(new Date(start.includes("T") ? start : `${start}T00:00:00`), !start.includes("T"));
+  const endDate = ICAL.Time.fromJSDate(new Date(end.includes("T") ? end : `${end}T00:00:00`), !end.includes("T"));
+
+  return eventOverlapsRange(startDate, endDate, rangeStart, rangeEnd);
+}
+
+function timeToRRuleDate(time: IcalTime) {
+  if (time.isDate) {
+    return `${String(time.year).padStart(4, "0")}${String(time.month).padStart(2, "0")}${String(time.day).padStart(2, "0")}`;
+  }
+
+  return dateToRRuleDate(time.toJSDate(), false);
+}
+
+function dateToRRuleDate(date: Date, isDate: boolean) {
+  if (isDate) {
+    return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(2, "0")}`;
+  }
+
+  return `${date.getUTCFullYear()}${String(date.getUTCMonth() + 1).padStart(2, "0")}${String(date.getUTCDate()).padStart(
+    2,
+    "0"
+  )}T${String(date.getUTCHours()).padStart(2, "0")}${String(date.getUTCMinutes()).padStart(2, "0")}${String(
+    date.getUTCSeconds()
+  ).padStart(2, "0")}Z`;
+}
+
+function icalDateToIsoDate(time: IcalTime) {
+  return `${String(time.year).padStart(4, "0")}-${String(time.month).padStart(2, "0")}-${String(time.day).padStart(2, "0")}`;
+}
+
+function toUtcIsoDate(date: Date) {
+  return `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, "0")}-${String(date.getUTCDate()).padStart(
+    2,
+    "0"
+  )}`;
+}
+
+function isIcalTime(value: unknown): value is IcalTime {
+  return typeof value === "object" && value !== null && "icalclass" in value && value.icalclass === "icaltime";
 }
 
 function getCurrentMonthWindow(referenceDate: Date): SyncRange {
