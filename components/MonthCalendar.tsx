@@ -9,6 +9,7 @@ import {
   isMultiDayEvent
 } from "@/lib/calendar";
 import type { CalendarEvent } from "@/lib/events";
+import { getCopy } from "@/lib/i18n";
 import type { DisplaySettings } from "@/lib/settings";
 import { DayCell } from "./DayCell";
 
@@ -24,6 +25,7 @@ export function MonthCalendar({ events, monthDate, now, settings }: MonthCalenda
   const weeks = Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7));
   const weekdays = getWeekdayLabels(settings.locale, settings.weekStartsOn);
   const showSpanningMultiDayEvents = settings.multiDayEventStyle === "spanning";
+  const text = getCopy(settings.locale);
 
   return (
     <main className="eink-surface min-h-screen overflow-hidden bg-paper text-ink" data-theme={settings.theme}>
@@ -31,7 +33,7 @@ export function MonthCalendar({ events, monthDate, now, settings }: MonthCalenda
         <header className="flex shrink-0 items-start justify-between border-b border-rule pb-5 2xl:pb-7">
           <div>
             <p className="mb-2 text-[14px] font-medium uppercase leading-none text-ink-muted 2xl:mb-3 2xl:text-[15px]">
-              Family calendar
+              {text.displayTitle}
             </p>
             <h1 className="text-[68px] font-medium leading-none tracking-normal 2xl:text-[92px]">
               {getMonthLabel(monthDate, settings.locale)}

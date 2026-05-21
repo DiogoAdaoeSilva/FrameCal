@@ -1,0 +1,80 @@
+import type { Language } from "./settings";
+
+export const copy = {
+  en: {
+    displayTitle: "Family calendar",
+    appName: "Samsung Frame Calendar",
+    settings: "Settings",
+    display: "Display",
+    displayDescription: "Controls how the wall calendar renders on the TV.",
+    theme: "Theme",
+    light: "Light",
+    dark: "Dark",
+    language: "Language",
+    calendarView: "Calendar view",
+    month: "Month",
+    calendars: "Calendars",
+    calendarSummary: (count: number) => `${count} visible sources. iCal URLs are stored only in the local settings file.`,
+    addCalendar: "Add calendar",
+    visible: "Visible",
+    name: "Name",
+    icalUrl: "iCal URL",
+    remove: "Remove",
+    saved: "Saved",
+    saveError: "Could not save settings",
+    saveSettings: "Save settings",
+    saving: "Saving..."
+  },
+  it: {
+    displayTitle: "Calendario famiglia",
+    appName: "Samsung Frame Calendar",
+    settings: "Impostazioni",
+    display: "Display",
+    displayDescription: "Controlla come il calendario viene mostrato sulla TV.",
+    theme: "Tema",
+    light: "Chiaro",
+    dark: "Scuro",
+    language: "Lingua",
+    calendarView: "Vista calendario",
+    month: "Mese",
+    calendars: "Calendari",
+    calendarSummary: (count: number) => `${count} calendari visibili. Gli URL iCal restano solo nel file impostazioni locale.`,
+    addCalendar: "Aggiungi calendario",
+    visible: "Visibile",
+    name: "Nome",
+    icalUrl: "URL iCal",
+    remove: "Rimuovi",
+    saved: "Salvato",
+    saveError: "Impossibile salvare le impostazioni",
+    saveSettings: "Salva impostazioni",
+    saving: "Salvataggio..."
+  },
+  pt: {
+    displayTitle: "Calendário da família",
+    appName: "Samsung Frame Calendar",
+    settings: "Definições",
+    display: "Ecrã",
+    displayDescription: "Controla como o calendário aparece na TV.",
+    theme: "Tema",
+    light: "Claro",
+    dark: "Escuro",
+    language: "Idioma",
+    calendarView: "Vista do calendário",
+    month: "Mês",
+    calendars: "Calendários",
+    calendarSummary: (count: number) => `${count} calendários visíveis. Os URLs iCal ficam apenas no ficheiro local de definições.`,
+    addCalendar: "Adicionar calendário",
+    visible: "Visível",
+    name: "Nome",
+    icalUrl: "URL iCal",
+    remove: "Remover",
+    saved: "Guardado",
+    saveError: "Não foi possível guardar as definições",
+    saveSettings: "Guardar definições",
+    saving: "A guardar..."
+  }
+} satisfies Record<Language, Record<string, string | ((count: number) => string)>>;
+
+export function getCopy(language: Language) {
+  return copy[language];
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { useMemo, useState, type FormEvent } from "react";
+import { getCopy } from "@/lib/i18n";
 import type { CalendarSource, DisplaySettings } from "@/lib/settings";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
@@ -12,6 +13,7 @@ type AdminSettingsFormProps = {
 export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
   const [settings, setSettings] = useState(initialSettings);
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const text = getCopy(settings.locale);
 
   const visibleCalendarCount = useMemo(
     () => settings.calendars.filter((calendar) => calendar.visible).length,
@@ -84,10 +86,10 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
       <header className="admin-header">
         <div>
           <p className="admin-kicker">Samsung Frame Calendar</p>
-          <h1>Settings</h1>
+          <h1>{text.settings}</h1>
         </div>
         <a href="/display" className="admin-secondary-action">
-          Display
+          {text.display}
         </a>
       </header>
 
@@ -95,12 +97,12 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
         <section className="admin-section">
           <div>
             <h2>Display</h2>
-            <p>Controls how the wall calendar renders on the TV.</p>
+            <p>{text.displayDescription}</p>
           </div>
 
           <div className="admin-field-grid">
             <label className="admin-field">
-              <span>Theme</span>
+              <span>{text.theme}</span>
               <select
                 value={settings.theme}
                 onChange={(event) => {
@@ -108,13 +110,13 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                   setSaveState("idle");
                 }}
               >
-                <option value="light">Light</option>
-                <option value="dark">Dark</option>
+                <option value="light">{text.light}</option>
+                <option value="dark">{text.dark}</option>
               </select>
             </label>
 
             <label className="admin-field">
-              <span>Language</span>
+              <span>{text.language}</span>
               <select
                 value={settings.locale}
                 onChange={(event) => {
@@ -129,9 +131,9 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
             </label>
 
             <label className="admin-field">
-              <span>Calendar view</span>
+              <span>{text.calendarView}</span>
               <select value={settings.calendarView} disabled>
-                <option value="month">Month</option>
+                <option value="month">{text.month}</option>
               </select>
             </label>
           </div>
@@ -140,11 +142,11 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
         <section className="admin-section">
           <div className="admin-section-heading">
             <div>
-              <h2>Calendars</h2>
-              <p>{visibleCalendarCount} visible sources. iCal URLs are stored only in the local settings file.</p>
+              <h2>{text.calendars}</h2>
+              <p>{text.calendarSummary(visibleCalendarCount)}</p>
             </div>
             <button type="button" className="admin-secondary-action" onClick={addCalendar}>
-              Add calendar
+              {text.addCalendar}
             </button>
           </div>
 
@@ -157,11 +159,11 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                     checked={calendar.visible}
                     onChange={(event) => updateCalendar(calendar.id, { visible: event.target.checked })}
                   />
-                  <span>Visible</span>
+                  <span>{text.visible}</span>
                 </label>
 
                 <label className="admin-field">
-                  <span>Name</span>
+                  <span>{text.name}</span>
                   <input
                     value={calendar.name}
                     onChange={(event) => updateCalendar(calendar.id, { name: event.target.value })}
@@ -169,7 +171,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                 </label>
 
                 <label className="admin-field admin-url-field">
-                  <span>iCal URL</span>
+                  <span>{text.icalUrl}</span>
                   <input
                     type="url"
                     value={calendar.url}
@@ -179,7 +181,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                 </label>
 
                 <button type="button" className="admin-remove-action" onClick={() => removeCalendar(calendar.id)}>
-                  Remove
+                  {text.remove}
                 </button>
               </div>
             ))}
@@ -189,11 +191,11 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
 
       <footer className="admin-footer">
         <span aria-live="polite">
-          {saveState === "saved" ? "Saved" : null}
-          {saveState === "error" ? "Could not save settings" : null}
+          {saveState === "saved" ? text.saved : null}
+          {saveState === "error" ? text.saveError : null}
         </span>
         <button type="submit" className="admin-primary-action" disabled={saveState === "saving"}>
-          {saveState === "saving" ? "Saving..." : "Save settings"}
+          {saveState === "saving" ? text.saving : text.saveSettings}
         </button>
       </footer>
     </form>
