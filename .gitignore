@@ -13,6 +13,7 @@ dist/
 .env
 .env*.local
 data/settings.json
+data/events.json
 
 # generated previews
 admin-preview*.png

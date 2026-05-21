@@ -6,17 +6,19 @@ import type { CalendarEvent } from "@/lib/events";
 import type { DisplaySettings } from "@/lib/settings";
 
 type DisplayControllerProps = {
-  events: CalendarEvent[];
+  initialEvents: CalendarEvent[];
   initialSettings: DisplaySettings;
 };
 
 const settingsRefreshMs = 7000;
+const eventsRefreshMs = 10000;
 const clockRefreshMs = 60000;
 
-export function DisplayController({ events, initialSettings }: DisplayControllerProps) {
+export function DisplayController({ initialEvents, initialSettings }: DisplayControllerProps) {
+  const [events, setEvents] = useState(initialEvents);
   const [settings, setSettings] = useState(initialSettings);
   const [now, setNow] = useState(() => new Date());
-  const monthDate = useMemo(() => new Date(2026, 4, 1), []);
+  const monthDate = useMemo(() => new Date(now.getFullYear(), now.getMonth(), 1), [now]);
   const visibleCalendarIds = useMemo(
     () => new Set(settings.calendars.filter((calendar) => calendar.visible).map((calendar) => calendar.id)),
     [settings.calendars]
@@ -54,6 +56,35 @@ export function DisplayController({ events, initialSettings }: DisplayController
     }
 
     const interval = window.setInterval(refreshSettings, settingsRefreshMs);
+
+    return () => {
+      isMounted = false;
+      window.clearInterval(interval);
+    };
+  }, []);
+
+  useEffect(() => {
+    let isMounted = true;
+
+    async function refreshEvents() {
+      try {
+        const response = await fetch("/api/events", { cache: "no-store" });
+
+        if (!response.ok) {
+          return;
+        }
+
+        const cache = (await response.json()) as { events?: CalendarEvent[] };
+
+        if (isMounted) {
+          setEvents(cache.events ?? []);
+        }
+      } catch {
+        // Keep the last successful event cache on screen if the local API is temporarily unavailable.
+      }
+    }
+
+    const interval = window.setInterval(refreshEvents, eventsRefreshMs);
 
     return () => {
       isMounted = false;

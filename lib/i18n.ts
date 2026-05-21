@@ -23,7 +23,11 @@ export const copy = {
     saved: "Saved",
     saveError: "Could not save settings",
     saveSettings: "Save settings",
-    saving: "Saving..."
+    saving: "Saving...",
+    syncCalendars: "Sync calendars",
+    syncing: "Syncing...",
+    synced: (count: number) => `Synced ${count} events`,
+    syncError: "Could not sync calendars"
   },
   it: {
     displayTitle: "Ciao famiglia!",
@@ -47,7 +51,11 @@ export const copy = {
     saved: "Salvato",
     saveError: "Impossibile salvare le impostazioni",
     saveSettings: "Salva impostazioni",
-    saving: "Salvataggio..."
+    saving: "Salvataggio...",
+    syncCalendars: "Sincronizza calendari",
+    syncing: "Sincronizzazione...",
+    synced: (count: number) => `${count} eventi sincronizzati`,
+    syncError: "Impossibile sincronizzare i calendari"
   },
   pt: {
     displayTitle: "Olá família!",
@@ -71,7 +79,11 @@ export const copy = {
     saved: "Guardado",
     saveError: "Não foi possível guardar as definições",
     saveSettings: "Guardar definições",
-    saving: "A guardar..."
+    saving: "A guardar...",
+    syncCalendars: "Sincronizar calendários",
+    syncing: "A sincronizar...",
+    synced: (count: number) => `${count} eventos sincronizados`,
+    syncError: "Não foi possível sincronizar os calendários"
   }
 } satisfies Record<Language, Record<string, string | ((count: number) => string)>>;
 

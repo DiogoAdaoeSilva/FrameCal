@@ -5,6 +5,7 @@ import { getCopy } from "@/lib/i18n";
 import type { CalendarSource, DisplaySettings } from "@/lib/settings";
 
 type SaveState = "idle" | "saving" | "saved" | "error";
+type SyncState = "idle" | "syncing" | "synced" | "error";
 
 type AdminSettingsFormProps = {
   initialSettings: DisplaySettings;
@@ -13,34 +14,68 @@ type AdminSettingsFormProps = {
 export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
   const [settings, setSettings] = useState(initialSettings);
   const [saveState, setSaveState] = useState<SaveState>("idle");
+  const [syncState, setSyncState] = useState<SyncState>("idle");
+  const [syncedEventCount, setSyncedEventCount] = useState(0);
   const text = getCopy(settings.locale);
+  const statusMessage = getStatusMessage(saveState, syncState, syncedEventCount, text);
 
   const visibleCalendarCount = useMemo(
     () => settings.calendars.filter((calendar) => calendar.visible).length,
     [settings.calendars]
   );
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault();
+  async function saveCurrentSettings() {
     setSaveState("saving");
 
+    const response = await fetch("/api/settings", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify(settings)
+    });
+
+    if (!response.ok) {
+      throw new Error("Settings save failed");
+    }
+
+    const savedSettings = (await response.json()) as DisplaySettings;
+    setSettings(savedSettings);
+    setSaveState("saved");
+
+    return savedSettings;
+  }
+
+  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+
     try {
-      const response = await fetch("/api/settings", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json"
-        },
-        body: JSON.stringify(settings)
+      await saveCurrentSettings();
+    } catch {
+      setSaveState("error");
+    }
+  }
+
+  async function handleSync() {
+    setSyncState("syncing");
+
+    try {
+      await saveCurrentSettings();
+
+      const response = await fetch("/api/sync", {
+        method: "POST"
       });
 
       if (!response.ok) {
-        throw new Error("Settings save failed");
+        throw new Error("Calendar sync failed");
       }
 
-      setSettings(await response.json());
-      setSaveState("saved");
+      const cache = (await response.json()) as { events: unknown[] };
+
+      setSyncedEventCount(cache.events.length);
+      setSyncState("synced");
     } catch {
-      setSaveState("error");
+      setSyncState("error");
     }
   }
 
@@ -52,6 +87,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
       )
     }));
     setSaveState("idle");
+    setSyncState("idle");
   }
 
   function addCalendar() {
@@ -71,6 +107,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
       ]
     }));
     setSaveState("idle");
+    setSyncState("idle");
   }
 
   function removeCalendar(id: string) {
@@ -79,6 +116,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
       calendars: currentSettings.calendars.filter((calendar) => calendar.id !== id)
     }));
     setSaveState("idle");
+    setSyncState("idle");
   }
 
   return (
@@ -190,14 +228,44 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
       </main>
 
       <footer className="admin-footer">
-        <span aria-live="polite">
-          {saveState === "saved" ? text.saved : null}
-          {saveState === "error" ? text.saveError : null}
-        </span>
+        <span aria-live="polite">{statusMessage}</span>
+        <button
+          type="button"
+          className="admin-secondary-action"
+          disabled={syncState === "syncing" || saveState === "saving"}
+          onClick={handleSync}
+        >
+          {syncState === "syncing" ? text.syncing : text.syncCalendars}
+        </button>
         <button type="submit" className="admin-primary-action" disabled={saveState === "saving"}>
           {saveState === "saving" ? text.saving : text.saveSettings}
         </button>
       </footer>
     </form>
   );
+}
+
+function getStatusMessage(
+  saveState: SaveState,
+  syncState: SyncState,
+  syncedEventCount: number,
+  text: ReturnType<typeof getCopy>
+) {
+  if (syncState === "synced") {
+    return text.synced(syncedEventCount);
+  }
+
+  if (syncState === "error") {
+    return text.syncError;
+  }
+
+  if (saveState === "saved") {
+    return text.saved;
+  }
+
+  if (saveState === "error") {
+    return text.saveError;
+  }
+
+  return "";
 }
