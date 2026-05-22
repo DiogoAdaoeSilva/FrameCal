@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState, type FormEvent } from "react";
+import { useMemo, useRef, useState, type FormEvent } from "react";
 import { getCopy } from "@/lib/i18n";
 import type { CalendarSource, DisplaySettings } from "@/lib/settings";
 
@@ -16,6 +16,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [syncState, setSyncState] = useState<SyncState>("idle");
   const [syncedEventCount, setSyncedEventCount] = useState(0);
+  const formRef = useRef<HTMLFormElement>(null);
   const text = getCopy(settings.locale);
   const statusMessage = getStatusMessage(saveState, syncState, syncedEventCount, text);
 
@@ -24,15 +25,16 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
     [settings.calendars]
   );
 
-  async function saveCurrentSettings() {
+  async function saveCurrentSettings(nextSettings: DisplaySettings) {
     setSaveState("saving");
+    setSettings(nextSettings);
 
     const response = await fetch("/api/settings", {
       method: "POST",
       headers: {
         "Content-Type": "application/json"
       },
-      body: JSON.stringify(settings)
+      body: JSON.stringify(nextSettings)
     });
 
     if (!response.ok) {
@@ -48,19 +50,25 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const nextSettings = readSettingsFromForm(event.currentTarget, settings);
 
     try {
-      await saveCurrentSettings();
+      await saveCurrentSettings(nextSettings);
     } catch {
       setSaveState("error");
     }
   }
 
   async function handleSync() {
+    if (!formRef.current) {
+      return;
+    }
+
     setSyncState("syncing");
+    const nextSettings = readSettingsFromForm(formRef.current, settings);
 
     try {
-      await saveCurrentSettings();
+      await saveCurrentSettings(nextSettings);
 
       const response = await fetch("/api/sync", {
         method: "POST"
@@ -120,7 +128,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
   }
 
   return (
-    <form onSubmit={handleSubmit} className="admin-shell">
+    <form ref={formRef} onSubmit={handleSubmit} className="admin-shell">
       <header className="admin-header">
         <div>
           <p className="admin-kicker">Samsung Frame Calendar</p>
@@ -142,6 +150,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
             <label className="admin-field">
               <span>{text.theme}</span>
               <select
+                name="theme"
                 value={settings.theme}
                 onChange={(event) => {
                   setSettings({ ...settings, theme: event.target.value as DisplaySettings["theme"] });
@@ -156,6 +165,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
             <label className="admin-field">
               <span>{text.language}</span>
               <select
+                name="locale"
                 value={settings.locale}
                 onChange={(event) => {
                   setSettings({ ...settings, locale: event.target.value as DisplaySettings["locale"] });
@@ -194,6 +204,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                 <label className="admin-checkbox">
                   <input
                     type="checkbox"
+                    name={`calendar-visible-${calendar.id}`}
                     checked={calendar.visible}
                     onChange={(event) => updateCalendar(calendar.id, { visible: event.target.checked })}
                   />
@@ -203,6 +214,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                 <label className="admin-field">
                   <span>{text.name}</span>
                   <input
+                    name={`calendar-name-${calendar.id}`}
                     value={calendar.name}
                     onChange={(event) => updateCalendar(calendar.id, { name: event.target.value })}
                   />
@@ -212,6 +224,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                   <span>{text.icalUrl}</span>
                   <input
                     type="url"
+                    name={`calendar-url-${calendar.id}`}
                     value={calendar.url}
                     placeholder="https://..."
                     onChange={(event) => updateCalendar(calendar.id, { url: event.target.value })}
@@ -243,6 +256,29 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
       </footer>
     </form>
   );
+}
+
+function readSettingsFromForm(form: HTMLFormElement, currentSettings: DisplaySettings): DisplaySettings {
+  const formData = new FormData(form);
+  const theme = formData.get("theme");
+  const locale = formData.get("locale");
+
+  return {
+    ...currentSettings,
+    theme: theme === "light" || theme === "dark" ? theme : currentSettings.theme,
+    locale: locale === "en" || locale === "it" || locale === "pt" ? locale : currentSettings.locale,
+    calendars: currentSettings.calendars.map((calendar) => {
+      const name = formData.get(`calendar-name-${calendar.id}`);
+      const url = formData.get(`calendar-url-${calendar.id}`);
+
+      return {
+        ...calendar,
+        name: typeof name === "string" ? name : calendar.name,
+        url: typeof url === "string" ? url : calendar.url,
+        visible: formData.has(`calendar-visible-${calendar.id}`)
+      };
+    })
+  };
 }
 
 function getStatusMessage(

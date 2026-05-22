@@ -12,14 +12,19 @@ export type CalendarDay = {
 
 const dayMs = 24 * 60 * 60 * 1000;
 
-export function buildMonthDays(monthDate: Date, events: CalendarEvent[], settings: DisplaySettings): CalendarDay[] {
+export function buildMonthDays(
+  monthDate: Date,
+  events: CalendarEvent[],
+  settings: DisplaySettings,
+  currentDate = new Date()
+): CalendarDay[] {
   const year = monthDate.getFullYear();
   const month = monthDate.getMonth();
   const monthStart = new Date(year, month, 1);
   const monthStartDay = monthStart.getDay();
   const leadingDays = (monthStartDay - settings.weekStartsOn + 7) % 7;
   const gridStart = addDays(monthStart, -leadingDays);
-  const todayIso = toIsoDate(new Date());
+  const todayIso = toIsoDate(currentDate);
 
   return Array.from({ length: 42 }, (_, index) => {
     const date = addDays(gridStart, index);

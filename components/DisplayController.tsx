@@ -12,7 +12,7 @@ type DisplayControllerProps = {
 
 const settingsRefreshMs = 7000;
 const eventsRefreshMs = 10000;
-const clockRefreshMs = 60000;
+const msPerMinute = 60000;
 
 export function DisplayController({ initialEvents, initialSettings }: DisplayControllerProps) {
   const [events, setEvents] = useState(initialEvents);
@@ -29,9 +29,36 @@ export function DisplayController({ initialEvents, initialSettings }: DisplayCon
   );
 
   useEffect(() => {
-    const interval = window.setInterval(() => setNow(new Date()), clockRefreshMs);
+    let timeout: number | undefined;
 
-    return () => window.clearInterval(interval);
+    function scheduleNextClockRefresh() {
+      const msUntilNextMinute = msPerMinute - (Date.now() % msPerMinute);
+
+      timeout = window.setTimeout(() => {
+        setNow(new Date());
+        scheduleNextClockRefresh();
+      }, msUntilNextMinute + 50);
+    }
+
+    function refreshClock() {
+      setNow(new Date());
+    }
+
+    refreshClock();
+    scheduleNextClockRefresh();
+    window.addEventListener("focus", refreshClock);
+    window.addEventListener("pageshow", refreshClock);
+    document.addEventListener("visibilitychange", refreshClock);
+
+    return () => {
+      if (timeout !== undefined) {
+        window.clearTimeout(timeout);
+      }
+
+      window.removeEventListener("focus", refreshClock);
+      window.removeEventListener("pageshow", refreshClock);
+      document.removeEventListener("visibilitychange", refreshClock);
+    };
   }, []);
 
   useEffect(() => {

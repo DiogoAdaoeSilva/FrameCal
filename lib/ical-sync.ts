@@ -14,6 +14,9 @@ type SyncRange = {
 };
 
 const maxOccurrencesPerCalendar = 2000;
+const autoSyncIntervalMs = 5 * 60 * 1000;
+
+let currentAutoSync: Promise<EventsCache> | null = null;
 
 export async function syncIcalCalendars(referenceDate = new Date()): Promise<EventsCache> {
   const settings = await getSettings();
@@ -33,6 +36,41 @@ export async function syncIcalCalendars(referenceDate = new Date()): Promise<Eve
   });
 
   return cache;
+}
+
+export async function getAutoSyncedEventsCache(cache: EventsCache, referenceDate = new Date()): Promise<EventsCache> {
+  if (!(await shouldAutoSync(cache, referenceDate))) {
+    return cache;
+  }
+
+  if (!currentAutoSync) {
+    currentAutoSync = syncIcalCalendars(referenceDate).finally(() => {
+      currentAutoSync = null;
+    });
+  }
+
+  try {
+    return await currentAutoSync;
+  } catch {
+    return cache;
+  }
+}
+
+async function shouldAutoSync(cache: EventsCache, referenceDate: Date) {
+  const settings = await getSettings();
+  const hasConfiguredCalendar = settings.calendars.some((calendar) => calendar.url.trim());
+
+  if (!hasConfiguredCalendar) {
+    return false;
+  }
+
+  if (!cache.syncedAt) {
+    return true;
+  }
+
+  const syncedAt = new Date(cache.syncedAt).getTime();
+
+  return !Number.isFinite(syncedAt) || referenceDate.getTime() - syncedAt >= autoSyncIntervalMs;
 }
 
 export function normalizeIcalUrl(url: string) {

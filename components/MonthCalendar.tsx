@@ -21,7 +21,7 @@ type MonthCalendarProps = {
 };
 
 export function MonthCalendar({ events, monthDate, now, settings }: MonthCalendarProps) {
-  const days = buildMonthDays(monthDate, events, settings);
+  const days = buildMonthDays(monthDate, events, settings, now);
   const weeks = Array.from({ length: 6 }, (_, index) => days.slice(index * 7, index * 7 + 7));
   const weekdays = getWeekdayLabels(settings.locale, settings.weekStartsOn);
   const showSpanningMultiDayEvents = settings.multiDayEventStyle === "spanning";
