@@ -314,6 +314,17 @@ button:disabled {
   opacity: 0.72;
 }
 
+.admin-unsaved-pill {
+  border: 1px solid rgb(188 185 174);
+  border-radius: 999px;
+  color: rgb(75 72 65);
+  padding: 5px 9px;
+  font-size: 12px;
+  font-weight: 650;
+  line-height: 1;
+  white-space: nowrap;
+}
+
 .admin-footer {
   position: fixed;
   right: 0;
@@ -429,7 +440,7 @@ button:disabled {
     padding: 12px 14px;
   }
 
-  .admin-footer span {
+  .admin-footer [aria-live] {
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
@@ -463,9 +474,14 @@ button:disabled {
     gap: 10px;
   }
 
-  .admin-footer span {
+  .admin-footer [aria-live] {
     grid-column: 1 / -1;
     min-height: 18px;
+  }
+
+  .admin-unsaved-pill {
+    grid-column: 1 / -1;
+    width: max-content;
   }
 
   .admin-footer .admin-secondary-action,

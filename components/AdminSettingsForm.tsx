@@ -13,6 +13,7 @@ type AdminSettingsFormProps = {
 
 export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
   const [settings, setSettings] = useState(initialSettings);
+  const [lastSavedSettings, setLastSavedSettings] = useState(initialSettings);
   const [saveState, setSaveState] = useState<SaveState>("idle");
   const [syncState, setSyncState] = useState<SyncState>("idle");
   const [syncedEventCount, setSyncedEventCount] = useState(0);
@@ -41,12 +42,15 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
       throw new Error("Settings save failed");
     }
 
-    const savedSettings = (await response.json()) as DisplaySettings;
-    setSettings({
-      ...savedSettings,
+    const serverSettings = (await response.json()) as DisplaySettings;
+    const savedSettings = {
+      ...serverSettings,
       theme: nextSettings.theme,
       locale: nextSettings.locale
-    });
+    };
+
+    setSettings(savedSettings);
+    setLastSavedSettings(savedSettings);
     setSaveState("saved");
 
     return savedSettings;
@@ -253,6 +257,9 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
 
       <footer className="admin-footer">
         <span aria-live="polite">{statusMessage}</span>
+        {settings.theme !== lastSavedSettings.theme ? (
+          <span className="admin-unsaved-pill">{text.unsaved}</span>
+        ) : null}
         <button
           type="button"
           className="admin-secondary-action"
