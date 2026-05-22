@@ -20,6 +20,10 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const text = getCopy(settings.locale);
   const statusMessage = getStatusMessage(saveState, syncState, syncedEventCount, text);
+  const hasUnsavedChanges =
+    settings.theme !== lastSavedSettings.theme ||
+    settings.locale !== lastSavedSettings.locale ||
+    settings.calendars !== lastSavedSettings.calendars;
 
   const visibleCalendarCount = useMemo(
     () => settings.calendars.filter((calendar) => calendar.visible).length,
@@ -58,10 +62,9 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    const nextSettings = readSettingsFromForm(event.currentTarget, settings);
 
     try {
-      await saveCurrentSettings(nextSettings);
+      await saveCurrentSettings(settings);
     } catch {
       setSaveState("error");
     }
@@ -102,6 +105,14 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
     }));
     setSaveState("idle");
     setSyncState("idle");
+  }
+
+  function updateTheme(theme: DisplaySettings["theme"]) {
+    updateSettings({ theme });
+  }
+
+  function updateLocale(locale: DisplaySettings["locale"]) {
+    updateSettings({ locale });
   }
 
   function updateCalendar(id: string, changes: Partial<CalendarSource>) {
@@ -170,7 +181,10 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                 name="theme"
                 value={settings.theme}
                 onChange={(event) => {
-                  updateSettings({ theme: event.target.value as DisplaySettings["theme"] });
+                  updateTheme(event.target.value as DisplaySettings["theme"]);
+                }}
+                onInput={(event) => {
+                  updateTheme(event.currentTarget.value as DisplaySettings["theme"]);
                 }}
               >
                 <option value="light">{text.light}</option>
@@ -184,7 +198,10 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                 name="locale"
                 value={settings.locale}
                 onChange={(event) => {
-                  updateSettings({ locale: event.target.value as DisplaySettings["locale"] });
+                  updateLocale(event.target.value as DisplaySettings["locale"]);
+                }}
+                onInput={(event) => {
+                  updateLocale(event.currentTarget.value as DisplaySettings["locale"]);
                 }}
               >
                 <option value="en">English</option>
@@ -256,8 +273,8 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
       </main>
 
       <footer className="admin-footer">
-        <span aria-live="polite">{statusMessage}</span>
-        {settings.theme !== lastSavedSettings.theme ? (
+        <span aria-live="polite">{statusMessage || (hasUnsavedChanges ? text.unsaved : "")}</span>
+        {hasUnsavedChanges ? (
           <span className="admin-unsaved-pill">{text.unsaved}</span>
         ) : null}
         <button
@@ -269,7 +286,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
           {syncState === "syncing" ? text.syncing : text.syncCalendars}
         </button>
         <button type="submit" className="admin-primary-action" disabled={saveState === "saving"}>
-          {saveState === "saving" ? text.saving : text.saveSettings}
+          {saveState === "saving" ? text.saving : hasUnsavedChanges ? text.saveChanges : text.saveSettings}
         </button>
       </footer>
     </form>
