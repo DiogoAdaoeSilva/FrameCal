@@ -156,7 +156,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
   }
 
   return (
-    <form ref={formRef} onSubmit={handleSubmit} className="admin-shell">
+    <form ref={formRef} action="/api/settings" method="post" onSubmit={handleSubmit} className="admin-shell">
       <header className="admin-header">
         <div>
           <p className="admin-kicker">Samsung Frame Calendar</p>
