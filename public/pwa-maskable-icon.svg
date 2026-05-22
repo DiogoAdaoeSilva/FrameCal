@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Samsung Frame Calendar icon">
+  <rect width="512" height="512" fill="#f5f4ef"/>
+  <rect x="64" y="86" width="384" height="340" rx="34" fill="#1a1a18"/>
+  <rect x="94" y="132" width="324" height="252" rx="14" fill="#f5f4ef"/>
+  <path d="M134 181h244M134 232h244M134 283h244M188 154v230M256 154v230M324 154v230" stroke="#1a1a18" stroke-width="15" stroke-linecap="round"/>
+  <rect x="196" y="241" width="120" height="40" rx="8" fill="#1a1a18"/>
+  <circle cx="365" cy="334" r="24" fill="#1a1a18"/>
+</svg>
