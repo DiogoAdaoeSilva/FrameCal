@@ -16,7 +16,12 @@ export async function POST(request: Request) {
 
     await saveSettings(payload);
 
-    return Response.redirect(new URL("/admin", request.url), 303);
+    return new Response(null, {
+      status: 303,
+      headers: {
+        Location: "/admin"
+      }
+    });
   }
 
   const payload = await request.json();
