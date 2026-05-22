@@ -1,4 +1,4 @@
-const CACHE_NAME = "frame-calendar-pwa-v1";
+const CACHE_NAME = "frame-calendar-pwa-v2";
 const APP_SHELL = ["/pwa-icon.svg", "/pwa-maskable-icon.svg"];
 
 self.addEventListener("install", (event) => {
@@ -38,7 +38,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname.endsWith(".svg")) {
+  if (APP_SHELL.includes(url.pathname)) {
     event.respondWith(cacheFirst(request));
   }
 });

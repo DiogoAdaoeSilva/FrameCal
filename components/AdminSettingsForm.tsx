@@ -42,7 +42,11 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
     }
 
     const savedSettings = (await response.json()) as DisplaySettings;
-    setSettings(savedSettings);
+    setSettings({
+      ...savedSettings,
+      theme: nextSettings.theme,
+      locale: nextSettings.locale
+    });
     setSaveState("saved");
 
     return savedSettings;
@@ -85,6 +89,15 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
     } catch {
       setSyncState("error");
     }
+  }
+
+  function updateSettings(changes: Partial<DisplaySettings>) {
+    setSettings((currentSettings) => ({
+      ...currentSettings,
+      ...changes
+    }));
+    setSaveState("idle");
+    setSyncState("idle");
   }
 
   function updateCalendar(id: string, changes: Partial<CalendarSource>) {
@@ -153,8 +166,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                 name="theme"
                 value={settings.theme}
                 onChange={(event) => {
-                  setSettings({ ...settings, theme: event.target.value as DisplaySettings["theme"] });
-                  setSaveState("idle");
+                  updateSettings({ theme: event.target.value as DisplaySettings["theme"] });
                 }}
               >
                 <option value="light">{text.light}</option>
@@ -168,8 +180,7 @@ export function AdminSettingsForm({ initialSettings }: AdminSettingsFormProps) {
                 name="locale"
                 value={settings.locale}
                 onChange={(event) => {
-                  setSettings({ ...settings, locale: event.target.value as DisplaySettings["locale"] });
-                  setSaveState("idle");
+                  updateSettings({ locale: event.target.value as DisplaySettings["locale"] });
                 }}
               >
                 <option value="en">English</option>
